@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- 站点标题、副标题与联系方式在 data/components.json 的 meta 里，由 app.js 启动后填入。
+       这里写的是兜底文本：模板里不再有任何服务端变量，同一份 index.html 既能由 Flask
+       渲染，也能作为纯静态文件丢到对象存储 / Cloudflare Pages 上直接打开。 -->
+  <title id="doc-title">渝电预算工作室电气一二次元件实物图教学系统</title>
+  <meta name="description" id="doc-desc" content="渝电预算工作室电气一二次元件实物图教学系统，收录高压10kV、低压0.4kV、二次回路与自动化共34种电气元件的三维实物图、结构剖视与参数说明，配套倒闸操作实训与知识自测，面向电气工程、供配电技术、电工基础教学。">
+  <meta name="keywords" id="doc-keywords" content="电气元件,一次设备,二次设备,高压断路器,低压断路器,互感器,避雷器,倒闸操作,电气教学,供配电,电工基础,三维模型,实物图,渝电预算工作室">
+  <link rel="canonical" href="https://yudian-elec.pages.dev/">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <!-- Open Graph：分享到微信 / QQ / 微博等时的卡片标题、描述与配图 -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="渝电预算工作室电气元件教学系统">
+  <meta property="og:title" content="渝电预算工作室电气一二次元件实物图教学系统">
+  <meta property="og:description" content="高压10kV、低压0.4kV、二次回路与自动化 34 种电气元件三维实物图 + 结构剖视 + 倒闸操作实训 + 知识自测。">
+  <meta property="og:url" content="https://yudian-elec.pages.dev/">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://yudian-elec.pages.dev/static/icons/logo-full.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="渝电预算工作室电气一二次元件实物图教学系统">
+  <meta name="twitter:description" content="34 种电气元件三维实物图 + 结构剖视 + 倒闸操作实训 + 知识自测。">
+  <meta name="twitter:image" content="https://yudian-elec.pages.dev/static/icons/logo-full.png">
+  <!-- 结构化数据：告诉搜索引擎「这是什么机构、这是什么网站」，便于富摘要展示 -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://yudian-elec.pages.dev/#org",
+        "name": "渝电预算工作室",
+        "url": "https://yudian-elec.pages.dev/",
+        "logo": "https://yudian-elec.pages.dev/static/icons/logo-full.png",
+        "contactPoint": { "@type": "ContactPoint", "email": "444030973@qq.com", "contactType": "customer support" }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://yudian-elec.pages.dev/#website",
+        "url": "https://yudian-elec.pages.dev/",
+        "name": "渝电预算工作室电气一二次元件实物图教学系统",
+        "publisher": { "@id": "https://yudian-elec.pages.dev/#org" },
+        "inLanguage": "zh-CN"
+      }
+    ]
+  }
+  </script>
+  <!-- 站点图标：由 tools/make_logo.py 从 _assets/logo-source.png 生成，换 logo 图重跑即可。
+       .ico 打包了 16/32/48 多个尺寸，兼容老浏览器；PNG 给现代浏览器用高清版。 -->
+  <link rel="icon" href="/static/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <!-- PWA：手机可"添加到主屏幕"，像 App 一样打开 -->
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#0b7fb5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="元件图库">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script>
+    // 首屏绘制前套用已保存的主题，避免出现闪白 / 闪黑
+    try { document.documentElement.dataset.theme = localStorage.getItem('elec-theme') || 'light'; } catch (e) {}
+  </script>
+</head>
+<body>
+
+<div class="boot" id="boot">
+  <div class="boot__ring"></div>
+  <p>正在装载元件图库…</p>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand__logo">
+      <!-- 图标内联成 data URI，而不是外链 /static/icons/brand-logo.png。
+           理由：这个文件很小（约 3 KB），内联后随页面一起到达，渲染即有；而外链
+           必须再等一次网络请求 —— 站点托管在 Cloudflare，国内访问不稳时图片经常
+           取不到，顶栏就会空出一块。
+           LOGO:START 与 LOGO:END 之间的内容由 tools/make_logo.py 生成，换 logo 时
+           重跑那个脚本即可，不要手改。 -->
+      <!-- LOGO:START -->
+      <img src="data:image/png;base64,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" alt="">
+      <!-- LOGO:END -->
+    </span>
+    <div class="brand__text">
+      <h1 id="brand-title">电气一二次元件实物图教学系统</h1>
+      <p id="brand-subtitle"></p>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab is-active" data-view="lab">元件图鉴</button>
+
+    <!-- 认识系统图：二级菜单分「一次 / 二次」，落到同一个 diagram 视图再切换分组 -->
+    <div class="tabmenu" data-menu>
+      <button class="tab" type="button" data-view="diagram">认识系统图</button>
+      <div class="tabmenu__drop">
+        <button class="tabmenu__item" type="button" data-view="diagram" data-diagram-group="primary">一次系统图</button>
+        <button class="tabmenu__item" type="button" data-view="diagram" data-diagram-group="secondary">二次系统图</button>
+      </div>
+    </div>
+
+    <!-- 电气实验室：以后所有仿真实验都往这里加，倒闸操作是第一个已上线的实验 -->
+    <div class="tabmenu" data-menu>
+      <button class="tab" type="button" data-view="ops">电气实验室</button>
+      <div class="tabmenu__drop">
+        <button class="tabmenu__item is-active" type="button" data-view="ops" data-exp="ops">倒闸操作实训</button>
+        <button class="tabmenu__item" type="button" data-view="ops" data-exp="breaker">断路器分合闸仿真</button>
+        <button class="tabmenu__item" type="button" data-view="ops" data-exp="wiring">控制回路 / 二次接线仿真</button>
+        <button class="tabmenu__item" type="button" data-view="ops" data-exp="relay">继电保护动作仿真</button>
+        <button class="tabmenu__item" type="button" data-view="ops" data-exp="fault">短路 / 过载故障演示</button>
+        <button class="tabmenu__item" type="button" data-view="ops" data-exp="motor">电机启停仿真</button>
+        <button class="tabmenu__item" type="button" data-view="ops" data-exp="transformer">变压器运行仿真</button>
+        <button class="tabmenu__item" type="button" data-view="ops" data-exp="lvpanel">低压配电箱操作仿真</button>
+      </div>
+    </div>
+
+    <button class="tab" data-view="quiz">知识自测</button>
+
+    <!-- 工程工具：选型计算已上线，电容 / 铜排等后续补齐 -->
+    <div class="tabmenu" data-menu>
+      <button class="tab" type="button" data-view="select">工程工具</button>
+      <div class="tabmenu__drop">
+        <button class="tabmenu__item is-active" type="button" data-view="select" data-tool="select">选型计算</button>
+        <button class="tabmenu__item" type="button" data-view="select" data-tool="capacitor">电容计算</button>
+        <button class="tabmenu__item" type="button" data-view="select" data-tool="busbar">铜排配套计算</button>
+      </div>
+    </div>
+
+    <button class="tab" data-view="jobs">供求信息</button>
+    <button class="tab" data-view="sponsor">赞助支持</button>
+  </nav>
+
+  <div class="search">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 13.5 18 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <input id="search" type="search" placeholder="搜索元件 / 文字符号（QF、互感器…）" autocomplete="off">
+  </div>
+
+  <!-- 元件管理：作者后台入口，不放主菜单，收在右上角。静态部署版由 app.js 隐藏 -->
+  <button class="admin-entry" type="button" data-view="admin" title="元件管理">元件管理</button>
+
+  <button class="themebtn" id="theme-toggle" type="button" title="切换浅色 / 深色主题">
+    <svg class="themebtn__icon themebtn__icon--dark" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M16.4 12.3A6.8 6.8 0 0 1 7.7 3.6a6.8 6.8 0 1 0 8.7 8.7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    </svg>
+    <svg class="themebtn__icon themebtn__icon--light" viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="10" cy="10" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M10 2.2v2.1M10 15.7v2.1M2.2 10h2.1M15.7 10h2.1M4.5 4.5l1.5 1.5M14 14l1.5 1.5M15.5 4.5 14 6M6 14l-1.5 1.5"
+            stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </svg>
+    <span id="theme-label">深色</span>
+  </button>
+
+</header>
+
+<!-- ============================= 元件实物图 ============================= -->
+<main class="view view--lab is-active" id="view-lab">
+  <aside class="sidebar">
+    <div class="sidebar__head">
+      <h2>元件库</h2>
+      <span class="badge" id="count-label">--</span>
+    </div>
+    <div class="filters" id="category-filters"></div>
+    <div class="complist" id="complist"></div>
+  </aside>
+
+  <section class="stage">
+    <!-- 元件库只展示实物照片。图片按元件真实外形尺寸等比显示 —— 尺寸由
+         app.js 的 layoutPhoto() 按 sizeMm 算好后写入，四周留白由底衬填色。
+         .photo-note 说明这张图按什么比例显示、有没有被放大过。 -->
+    <div class="photo-backdrop is-on" id="photo-backdrop"></div>
+    <img class="photo" id="photo" alt="">
+    <!-- 没有实物图时（static/images/<id>.jpg|png 都不存在）的占位提示 -->
+    <div class="photo-empty is-hidden" id="photo-empty">
+      <p>该元件暂无实物图</p>
+      <span>把照片命名为 static/images/&lt;元件id&gt;.jpg 放进去即可自动显示</span>
+    </div>
+
+    <div class="hud hud--title">
+      <span class="hud__dot" id="hud-dot"></span>
+      <strong id="hud-name">—</strong>
+      <span class="chip" id="hud-symbol">—</span>
+      <span class="chip chip--size" id="hud-size" title="真实外形尺寸（宽 × 高 × 深）">—</span>
+    </div>
+
+    <div class="photo-note" id="photo-note"></div>
+  </section>
+
+  <aside class="infopanel" id="infopanel">
+    <div class="empty">
+      <div class="empty__icon"></div>
+      <p>从左侧元件库中选择一个元件<br>即可查看实物照片与教学要点</p>
+    </div>
+  </aside>
+</main>
+
+<!-- ============================== 认识系统图 ============================= -->
+<main class="view" id="view-diagram">
+  <div class="page">
+    <header class="page__head">
+      <h2 id="diagram-title">认识系统图</h2>
+      <p id="diagram-desc"></p>
+    </header>
+    <!-- 一次 / 二次分组：先选大类，再在下面选具体图纸 -->
+    <div class="diagram-groups" id="diagram-groups">
+      <button class="dtool is-active" type="button" data-diagram-group="primary">一次系统图</button>
+      <button class="dtool" type="button" data-diagram-group="secondary">二次系统图</button>
+    </div>
+    <div class="diagram-tabs" id="diagram-tabs"></div>
+    <div class="diagram" id="diagram"></div>
+    <div class="diagram-legend">
+      <span><i class="lg lg--line"></i>主回路导线</span>
+      <span><i class="lg lg--bus"></i>母线</span>
+      <span><i class="lg lg--ground"></i>接地</span>
+      <span class="muted">点击图中任一元件 → 跳转到对应元件实物图</span>
+    </div>
+  </div>
+</main>
+
+<!-- ============================== 电气实验室 ============================== -->
+<main class="view" id="view-ops">
+  <div class="page">
+    <header class="page__head">
+      <h2>电气实验室</h2>
+      <p id="ops-desc"></p>
+    </header>
+
+    <!-- 实验项目导航：倒闸操作已上线，其余仿真实验规划中（点击进入占位页） -->
+    <div class="lab-tabs" id="lab-tabs">
+      <button class="dtool is-active" type="button" data-exp="ops">倒闸操作实训</button>
+      <button class="dtool" type="button" data-exp="breaker">断路器分合闸仿真</button>
+      <button class="dtool" type="button" data-exp="wiring">控制回路 / 二次接线仿真</button>
+      <button class="dtool" type="button" data-exp="relay">继电保护动作仿真</button>
+      <button class="dtool" type="button" data-exp="fault">短路 / 过载故障演示</button>
+      <button class="dtool" type="button" data-exp="motor">电机启停仿真</button>
+      <button class="dtool" type="button" data-exp="transformer">变压器运行仿真</button>
+      <button class="dtool" type="button" data-exp="lvpanel">低压配电箱操作仿真</button>
+    </div>
+
+    <!-- 已上线实验：倒闸操作实训（图上仿真 + 顺序实训） -->
+    <div id="lab-body">
+    <!-- 两种练法：图上仿真考"为什么"，顺序实训考"记没记住" -->
+    <div class="opsmodes" id="ops-modes">
+      <button class="opsmode is-active" data-opsmode="sim">图上仿真</button>
+      <button class="opsmode" data-opsmode="drill">顺序实训</button>
+    </div>
+
+    <!-- 图上仿真：左边任务、中间可操作的图、右边操作日志。
+         逻辑全在 static/js/sim.js 里，这里只给容器。 -->
+    <div class="sim" id="ops-sim">
+      <aside class="sim__tasks" id="sim-tasks"></aside>
+
+      <section class="sim__stage">
+        <header class="sim__bar">
+          <div class="sim__head">
+            <h3 id="sim-task-name"></h3>
+            <p id="sim-task-goal"></p>
+          </div>
+          <div class="sim__tools">
+            <span id="sim-progress"></span>
+            <button class="tool" id="sim-hint" type="button">下一步提示</button>
+            <button class="tool" id="sim-reset" type="button">重新开始</button>
+          </div>
+        </header>
+        <div class="sim__diagram" id="sim-diagram"></div>
+        <div class="sim__stats" id="sim-stats"></div>
+      </section>
+
+      <aside class="sim__side">
+        <div class="sim__tip is-hidden" id="sim-tip"></div>
+        <h4>操作日志</h4>
+        <div class="simlog" id="sim-log"></div>
+      </aside>
+    </div>
+
+    <div class="ops is-hidden" id="ops-drill">
+      <aside class="ops__tasks" id="ops-tasks"></aside>
+
+      <section class="ops__main">
+        <h3 id="ops-task-name"></h3>
+        <p class="ops__goal" id="ops-task-goal"></p>
+
+        <div class="ops__bar">
+          <span class="ops__count" id="ops-count">已选 0 / 0</span>
+          <button class="tool" id="ops-hint-btn">显示提示</button>
+          <button class="tool" id="ops-reset">重新开始</button>
+        </div>
+
+        <div class="hint is-hidden" id="ops-hint"></div>
+        <div class="chips chips--pool" id="ops-pool"></div>
+        <ol class="ops__steps" id="ops-steps"></ol>
+        <div class="ops__msg" id="ops-msg"></div>
+
+        <div class="ops__rules">
+          <h4>操作原则</h4>
+          <ul id="ops-rules"></ul>
+        </div>
+      </section>
+    </div>
+    </div><!-- /#lab-body -->
+
+    <!-- 规划中的实验占位 -->
+    <div class="lab-placeholder is-hidden" id="lab-placeholder">
+      <div class="empty">
+        <div class="empty__icon"></div>
+        <p id="lab-placeholder-text">该实验正在建设中，敬请期待</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ============================== 知识自测 ============================== -->
+<main class="view" id="view-quiz">
+  <div class="page">
+    <header class="page__head page__head--row">
+      <div>
+        <h2>知识自测</h2>
+        <p>覆盖一二次元件识别、运行原则与倒闸操作，共 10 题。选择答案后点击"提交答卷"查看解析。</p>
+      </div>
+      <div class="quiz__actions">
+        <button class="tool" id="quiz-restart">重新出题</button>
+        <button class="tool tool--primary" id="quiz-submit">提交答卷</button>
+      </div>
+    </header>
+
+    <div class="quiz__result is-hidden" id="quiz-result"></div>
+    <div class="quiz__list" id="quiz-list"></div>
+  </div>
+</main>
+
+<!-- ============================== 工程工具 ============================== -->
+<!-- 从「认识元件」跨到「会做选型」：选型计算输入负荷参数，自动算出计算电流，再据此选
+     断路器、电缆截面与电流互感器变比，每一步都摊开公式与依据，而不是只给一个答案。
+     电容计算、铜排配套计算等工具后续补齐。 -->
+<main class="view" id="view-select">
+  <div class="page">
+    <header class="page__head">
+      <h2>工程工具</h2>
+      <p>常用电气工程设计计算工具，当前已上线「低压配电选型计算」。<span class="muted" id="calc-source"></span></p>
+    </header>
+
+    <!-- 工具导航：选型计算已上线，其余工具规划中 -->
+    <div class="lab-tabs" id="tool-tabs">
+      <button class="dtool is-active" type="button" data-tool="select">选型计算</button>
+      <button class="dtool" type="button" data-tool="capacitor">电容计算</button>
+      <button class="dtool" type="button" data-tool="busbar">铜排配套计算</button>
+    </div>
+
+    <!-- 已上线工具 -->
+    <div id="tool-body">
+    <div class="calc">
+      <section class="calc__form">
+        <h3>负荷参数</h3>
+        <div class="calc__grid">
+          <label class="calc__field calc__field--wide">
+            <span>负荷类型</span>
+            <select id="calc-type"></select>
+            <small id="calc-type-note"></small>
+          </label>
+          <label class="calc__field">
+            <span>供电电压</span>
+            <select id="calc-voltage"></select>
+          </label>
+          <label class="calc__field">
+            <span>额定功率（kW）</span>
+            <input id="calc-power" type="number" min="0.1" step="0.1" value="30">
+          </label>
+          <label class="calc__field">
+            <span>功率因数 cosφ</span>
+            <input id="calc-cosphi" type="number" min="0.1" max="1" step="0.01" value="0.85">
+          </label>
+          <label class="calc__field">
+            <span>需用系数 Kx</span>
+            <input id="calc-kx" type="number" min="0.1" max="1" step="0.05" value="0.8">
+          </label>
+        </div>
+        <button class="tool tool--primary" id="calc-run">开始计算</button>
+        <p class="calc__hint">切换负荷类型会自动带出该类负荷的经验功率因数与需用系数，可以再手改。</p>
+      </section>
+
+      <section class="calc__result" id="calc-result">
+        <div class="empty"><p>填写左侧参数后点「开始计算」</p></div>
+      </section>
+    </div>
+    </div><!-- /#tool-body -->
+
+    <!-- 规划中的工具占位 -->
+    <div class="lab-placeholder is-hidden" id="tool-placeholder">
+      <div class="empty">
+        <div class="empty__icon"></div>
+        <p id="tool-placeholder-text">该工具正在建设中，敬请期待</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ============================== 元件管理 ============================== -->
+<!-- 后端 data/components.json 的增删改查接口早已齐备（POST/PUT/DELETE /api/components），
+     这里补的是前端入口：左侧列表、右侧表单，保存即写回数据文件。 -->
+<main class="view" id="view-admin">
+  <div class="page">
+    <header class="page__head page__head--row">
+      <div>
+        <h2>元件管理</h2>
+        <p>新增 / 修改 / 删除元件数据。保存即写回 <code>data/components.json</code>（同目录自动留一份 .bak 备份），改完回元件库即可看到。</p>
+      </div>
+      <div class="quiz__actions">
+        <button class="tool" id="admin-new">新增元件</button>
+        <button class="tool" id="admin-reload">放弃修改</button>
+      </div>
+    </header>
+
+    <div class="admin">
+      <aside class="admin__list" id="admin-list"></aside>
+      <section class="admin__pane">
+        <div class="admin__msg is-hidden" id="admin-msg"></div>
+        <div class="admin__form" id="admin-form"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- ============================== 赞助与支持 ============================== -->
+<!-- 赞助商与广告位集中在这里，独立成模块，不去动其他页面的布局。
+     内容来自 data/sponsors.json：sponsor-wall 展示赞助单位卡片，
+     ad-wall 展示广告位（填了 image 就出图，没填就是虚线占位框）。 -->
+<main class="view" id="view-sponsor">
+  <div class="page">
+    <header class="page__head">
+      <h2>赞助与支持单位</h2>
+      <p>本教学系统的开发、内容整理与持续运维，由以下单位提供支持。<span class="muted" id="sponsor-note"></span></p>
+    </header>
+
+    <div class="sponsor-wall" id="sponsor-wall"></div>
+    <div class="ad-wall" id="ad-wall"></div>
+
+    <!-- 工作室简介：赞助单位之后的一块「关于我们」，
+         内容来自 data/sponsors.json 的 studio（名称/简介/服务/承诺/联系方式） -->
+    <section class="studio" id="studio"></section>
+
+    <!-- 赞赏支持：内容来自 data/sponsors.json 的 donate。
+         用「赞赏」而不是「付款/购买」—— 打赏属于赠与性质，措辞说清了，个人收款码的合规风险就小。
+         条目为空或 enabled 为 false 时整块隐藏。 -->
+    <section class="donate" id="donate"></section>
+  </div>
+</main>
+
+<!-- ============================== 供求信息栏 ============================== -->
+<!-- 招聘、求职、供应、求购、合作、二手都发在这里 —— 对成套厂、预算员、供应商来说，
+     本质是同一件事：找个能对接的人。投稿一律先落成待审，由工作室核实后发布；
+     投稿人必须留一个只给管理端看的手机号。
+     数据在 Cloudflare D1（线上）或本地 data/jobs.db（本地版），两边接口完全一致。
+     两个弹层复用二维码那套 .qr-modal 外观 —— 它本质是通用弹层样式，名字是历史遗留。 -->
+<main class="view" id="view-jobs">
+  <div class="page">
+    <header class="page__head">
+      <h2>电气行业供求信息</h2>
+      <p>
+        招人、找活、卖设备、买材料、找合作，都可以发在这里。信息由投稿人提供、
+        经工作室核实后发布，仅作行业交流之用。联系时请自行核实对方身份，
+        <b>凡涉及预付定金、押金、培训费的一律谨慎对待</b>。
+        <span class="muted" id="jobs-note"></span>
+      </p>
+    </header>
+
+    <div class="jobs__notice">
+      为保护双方，站上<b>不显示发布者的联系方式</b>。看到合适的信息，先联系工作室
+      <button class="jobs__notice-cta" type="button" id="jobs-qq" data-copy=""
+              title="点击复制 QQ 号">QQ —</button>
+      或邮箱
+      <button class="jobs__notice-cta" type="button" id="jobs-email" data-copy=""
+              title="点击复制邮箱">—</button>
+      ，我们核实后帮你对接。
+    </div>
+
+    <div class="jobs__bar">
+      <div class="jobs__filters" id="jobs-filters"></div>
+      <div class="jobs__actions">
+        <button class="tool" id="jobs-admin-btn" type="button" title="工作室审核入口">管理</button>
+        <button class="tool tool--primary" id="jobs-post-btn" type="button">发布供求信息</button>
+      </div>
+    </div>
+
+    <div class="jobs" id="jobs-list"></div>
+  </div>
+</main>
+
+<!-- 投稿表单 -->
+<div class="qr-modal is-hidden" id="job-modal">
+  <div class="qr-modal__box jobmodal__box" role="dialog" aria-modal="true">
+    <button class="qr-modal__close" id="job-close" type="button" title="关闭">×</button>
+    <h3 class="qr-modal__title">发布供求信息</h3>
+    <form class="jobform" id="job-form" autocomplete="off">
+      <label class="jobform__row">
+        <span>信息标题 <b>*</b></span>
+        <input type="text" name="title" maxlength="60"
+               placeholder="如：招成套预算员 / 出售二手 KYN28 柜体" required>
+      </label>
+      <div class="jobform__grid">
+        <label class="jobform__row">
+          <span>信息类型</span>
+          <select name="category" id="job-category"></select>
+        </label>
+        <label class="jobform__row">
+          <span>单位 / 称呼</span>
+          <input type="text" name="company" maxlength="60" placeholder="留空即匿名发布">
+        </label>
+        <label class="jobform__row">
+          <span>所在地区</span>
+          <input type="text" name="city" maxlength="40" placeholder="如：重庆 · 九龙坡">
+        </label>
+        <label class="jobform__row">
+          <span>价格 / 待遇</span>
+          <input type="text" name="salary" maxlength="40" placeholder="如：面议 / 8-12k / 3 万">
+        </label>
+        <label class="jobform__row">
+          <span>数量 / 人数</span>
+          <input type="text" name="headcount" maxlength="20" placeholder="如：2 人 / 5 台">
+        </label>
+        <label class="jobform__row">
+          <span>对外联系方式</span>
+          <input type="text" name="contact" maxlength="80" placeholder="电话 / 微信 / 邮箱，可留空">
+        </label>
+      </div>
+      <label class="jobform__row">
+        <span>详细说明 <b>*</b></span>
+        <textarea name="description" rows="6" maxlength="2000"
+                  placeholder="招人写岗位与要求；供应 / 求购写型号规格、数量、成色；合作写诉求（至少 10 个字）"></textarea>
+      </label>
+      <label class="jobform__row">
+        <span>你的手机号 <b>*</b> <i>仅工作室核实用，不会公开</i></span>
+        <input type="tel" name="secretPhone" maxlength="11" placeholder="11 位手机号" required>
+      </label>
+      <!-- 蜜罐：对人隐藏，机器人会老实填，填了直接丢弃 -->
+      <input class="jobform__honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="jobform__msg is-hidden" id="job-msg"></div>
+      <div class="jobform__actions">
+        <button class="tool tool--primary" type="submit" id="job-submit">提交（待审核）</button>
+      </div>
+      <p class="jobform__tip">提交后由工作室人工核实，通过后按约定的展示期挂出。</p>
+    </form>
+  </div>
+</div>
+
+<!-- 审核台 -->
+<div class="qr-modal is-hidden" id="jobadmin-modal">
+  <div class="qr-modal__box jobadmin__box" role="dialog" aria-modal="true">
+    <button class="qr-modal__close" id="jobadmin-close" type="button" title="关闭">×</button>
+    <h3 class="qr-modal__title">供求信息审核</h3>
+
+    <div class="jobadmin__login" id="jobadmin-login">
+      <p class="jobadmin__tip">输入管理密钥后可以查看全部投稿（含待审）。</p>
+      <input type="password" id="jobadmin-key" placeholder="管理密钥" autocomplete="off">
+      <div class="jobadmin__loginrow">
+        <button class="tool tool--primary" id="jobadmin-enter" type="button">进入</button>
+      </div>
+      <div class="jobform__msg is-hidden" id="jobadmin-msg"></div>
+    </div>
+
+    <div class="jobadmin__body is-hidden" id="jobadmin-body">
+      <div class="jobadmin__tabs" id="jobadmin-tabs"></div>
+      <div class="jobadmin__list" id="jobadmin-list"></div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer__inner">
+    <span class="footer__org" id="footer-org"></span>
+    <!-- 访问量：数据来自 Pages Function /api/visit（Cloudflare KV 计数）。
+         纯本地 Flask 版没有这个接口，取不到数字就整块隐藏，不影响其他内容。 -->
+    <span class="footer__stat is-hidden" id="footer-stat"></span>
+    <!-- 赞赏支持：全站页脚入口，点开弹层。文案与收款码来自 data/sponsors.json 的 donate，
+         与「赞助支持」页里的赞赏区块同一份数据，改一处两边同步。
+         没配收款码时由 app.js 保持 is-hidden。 -->
+    <button class="footer__donate is-hidden" type="button" id="footer-donate">赞赏支持</button>
+    <span class="footer__contact">
+      <span class="footer__label">联系</span>
+      <b id="footer-name"></b>
+      <button class="footer__tel" type="button" id="footer-qq" data-copy=""
+              title="点击复制 QQ 号">QQ —</button>
+      <button class="footer__tel" type="button" id="footer-email" data-copy=""
+              title="点击复制邮箱">—</button>
+    </span>
+  </div>
+</footer>
+
+<!-- 二维码生成器：离线可用，不引 CDN。app.js 里通过全局 qrcode 使用 -->
+<script src="/static/vendor/qrcode.js"></script>
+<!-- 倒闸操作仿真。用普通 script 而非 module：普通 script 会立即执行，
+     保证 app.js（module，执行时机更晚）启动时 window.setupSimulation 已经就位。 -->
+<script src="/static/js/sim.js"></script>
+<!-- 二维码弹层：元件页与工作室简介里点"二维码"时出现。
+     纯静态站没有后端路由，所以二维码指向 /#<元件id>，扫开直接落到对应元件。 -->
+<div class="qr-modal is-hidden" id="qr-modal">
+  <div class="qr-modal__box" role="dialog" aria-modal="true">
+    <button class="qr-modal__close" id="qr-close" type="button" title="关闭">×</button>
+    <h3 class="qr-modal__title" id="qr-title"></h3>
+    <div class="qr-modal__code" id="qr-code"></div>
+    <p class="qr-modal__url" id="qr-url"></p>
+    <div class="qr-modal__actions">
+      <button class="tool" id="qr-copy" type="button">复制链接</button>
+    </div>
+  </div>
+</div>
+
+<!-- 赞赏支持弹层：页脚「赞赏支持」按钮点开。文案与收款码来自 data/sponsors.json 的 donate，
+     与「赞助支持」页共用同一份数据。 -->
+<div class="qr-modal is-hidden" id="donate-modal">
+  <div class="qr-modal__box donate-modal__box" role="dialog" aria-modal="true">
+    <button class="qr-modal__close" id="donate-close" type="button" title="关闭">×</button>
+    <div id="donate-body"></div>
+  </div>
+</div>
+
+<script type="module" src="/static/js/app.js"></script>
+<script>
+  // 注册 Service Worker：加到桌面后，看过的实物图在没信号时也能翻。
+  // 非安全上下文（比如局域网 IP）浏览器会自动拒绝，失败就算了，不影响页面。
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js').catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

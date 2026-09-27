@@ -1,0 +1,37 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ---- 运行时数据（由代码自动建表，不进版本库）----
+data/jobs.db
+*.bak
+
+# ---- 构建产物 / 发布包（由 tools/make_static.py、make_release.py 生成）----
+release/
+
+# ---- 原始 CAD 素材（本地下载的 STEP/STP，随时可重转）----
+incoming/
+
+# ---- 废弃内容 ----
+_deprecated/
+
+# ---- Node / 前端工具 ----
+node_modules/
+
+# ---- 本地工具运行时 ----
+.playwright-cli/
+.wrangler/
+
+# ---- IDE / 编辑器 ----
+.codebuddy/
+.idea/
+.vscode/
+*.swp
+
+# ---- 系统文件 ----
+.DS_Store
+Thumbs.db
+desktop.ini
