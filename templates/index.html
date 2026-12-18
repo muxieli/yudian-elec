@@ -49,16 +49,16 @@
   </script>
   <!-- 站点图标：由 tools/make_logo.py 从 _assets/logo-source.png 生成，换 logo 图重跑即可。
        .ico 打包了 16/32/48 多个尺寸，兼容老浏览器；PNG 给现代浏览器用高清版。 -->
-  <link rel="icon" href="/static/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <link rel="icon" href="static/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="static/favicon.png">
   <!-- PWA：手机可"添加到主屏幕"，像 App 一样打开 -->
-  <link rel="manifest" href="/static/manifest.webmanifest">
-  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <link rel="manifest" href="static/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#0b7fb5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="元件图库">
-  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="static/css/style.css">
   <script>
     // 首屏绘制前套用已保存的主题，避免出现闪白 / 闪黑
     try { document.documentElement.dataset.theme = localStorage.getItem('elec-theme') || 'light'; } catch (e) {}
@@ -619,12 +619,12 @@
 </footer>
 
 <!-- 二维码生成器：离线可用，不引 CDN。app.js 里通过全局 qrcode 使用 -->
-<script src="/static/vendor/qrcode.js"></script>
+<script src="static/vendor/qrcode.js"></script>
 <!-- 倒闸操作仿真。用普通 script 而非 module：普通 script 会立即执行，
      保证 app.js（module，执行时机更晚）启动时 window.setupSimulation 已经就位。 -->
-<script src="/static/js/sim.js"></script>
+<script src="static/js/sim.js"></script>
 <!-- 断路器分合闸仿真。同样是普通 script：app.js 启动时 window.setupBreakerSim 必须已就位。 -->
-<script src="/static/js/breaker.js"></script>
+<script src="static/js/breaker.js"></script>
 <!-- 二维码弹层：元件页与工作室简介里点"二维码"时出现。
      纯静态站没有后端路由，所以二维码指向 /#<元件id>，扫开直接落到对应元件。 -->
 <div class="qr-modal is-hidden" id="qr-modal">
@@ -648,13 +648,13 @@
   </div>
 </div>
 
-<script type="module" src="/static/js/app.js"></script>
+<script type="module" src="static/js/app.js"></script>
 <script>
   // 注册 Service Worker：加到桌面后，看过的实物图在没信号时也能翻。
   // 非安全上下文（比如局域网 IP）浏览器会自动拒绝，失败就算了，不影响页面。
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/sw.js').catch(function () {});
+      navigator.serviceWorker.register('sw.js').catch(function () {});
     });
   }
 </script>

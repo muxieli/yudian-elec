@@ -546,7 +546,7 @@ async function loadPhoto(id) {
   // 依次探测，取第一个存在的。
   let found = null;
   for (const ext of ['jpg', 'png']) {
-    const url = `/static/images/${id}.${ext}`;
+    const url = `static/images/${id}.${ext}`;
     try {
       const r = await fetch(url, { method: 'HEAD' });
       if (r.ok) {

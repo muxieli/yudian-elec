@@ -93,7 +93,7 @@
     "items": [
       {
         "name": "微信赞赏",
-        "image": "/static/images/donate-wechat.png",
+        "image": "static/images/donate-wechat.png",
         "tip": "微信扫码，金额随意",
         "accent": "#07c160"
       }

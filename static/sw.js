@@ -12,21 +12,26 @@
  * 让它随着翻看自然积累，体验反而更好。
  */
 
-const CACHE = 'elec-cache-v1';
+const CACHE = 'elec-cache-v2';
+
+// sw.js 一定放在站点入口目录里：部署在子路径（如 GitHub Pages 的 /yuduanjiaoxue/）
+// 时 BASE 是那个子路径，部署在域名根时就是 '/'。下面所有地址都按 BASE 拼，
+// 不写死 '/...'，两种部署方式共用这一份文件。
+const BASE = new URL('./', self.location.href).pathname;
 
 const CORE = [
-  '/',
-  '/index.html',
-  '/static/css/style.css',
-  '/static/js/app.js',
-  '/static/vendor/qrcode.js',
-  '/static/manifest.webmanifest',
-  '/data/components.json',
-  '/data/quiz.json',
-  '/data/operations.json',
-  '/data/selection.json',
-  '/data/sponsors.json',
-];
+  '',
+  'index.html',
+  'static/css/style.css',
+  'static/js/app.js',
+  'static/vendor/qrcode.js',
+  'static/manifest.webmanifest',
+  'data/components.json',
+  'data/quiz.json',
+  'data/operations.json',
+  'data/selection.json',
+  'data/sponsors.json',
+].map((p) => BASE + p);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -58,7 +63,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   // 计数、留言这类接口一律放行，不参与缓存
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith(BASE + 'api/')) return;
 
   if (isImage(url.pathname)) {
     event.respondWith(
@@ -90,7 +95,7 @@ self.addEventListener('fetch', (event) => {
         if (cached) return cached;
         // 页面请求断网时兜底到首页，别让用户看到浏览器的离线页
         if (req.mode === 'navigate') {
-          const home = await caches.match('/index.html');
+          const home = await caches.match(BASE + 'index.html');
           if (home) return home;
         }
         throw err;
