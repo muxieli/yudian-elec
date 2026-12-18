@@ -552,6 +552,20 @@ button {
   align-items: center;
   gap: 12px;
   min-width: 0;
+  /* 可点：点站名回首页（逻辑见 app.js 的 setupBrandHome） */
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.brand:hover .brand__text h1 {
+  color: var(--accent);
+}
+.brand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+.brand__text h1 {
+  transition: color 0.15s ease;
 }
 /* 品牌图标：PNG 自带白底与圆角（站点有明暗两套主题，logo 是黑白配红闪电的字，
    抠成透明丢进深色主题会糊成一团描边，所以图标固定白底）。容器不再叠加圆角，
@@ -2432,6 +2446,134 @@ button {
   stroke-dasharray: 4 3;
 }
 
+/* ============================== 断路器分合闸仿真 ==============================
+   与倒闸仿真共用 .sim 的三栏版面，这里只定义它自己的图元与面板。
+   所有颜色走配色令牌，浅色 / 深色主题都可读。 */
+
+/* SVG 文字 */
+.bk-t { font-size: 12.5px; fill: var(--text); }
+.bk-t--dim { font-size: 11.5px; fill: var(--muted); }
+.bk-t--head { font-size: 14px; font-weight: 600; letter-spacing: 1px; fill: var(--text-dim); }
+
+/* 主回路设备符号 */
+.bk-dev { fill: var(--panel); stroke: var(--line-strong); stroke-width: 2; }
+.bk-dev.is-live { stroke: #e0453a; }
+.bk-glyph { fill: none; stroke: var(--text-dim); stroke-width: 2; }
+.bk-pin { fill: var(--text-dim); }
+
+/* 断路器方框符号：合闸时红框表示接通 */
+.bk-qf {
+  fill: var(--panel);
+  stroke: var(--line-strong);
+  stroke-width: 2.4;
+  transition: stroke 0.25s, fill 0.25s;
+}
+.bk-qf.is-on { fill: rgba(224, 69, 58, 0.08); stroke: #e0453a; }
+.bk-qf-bar { stroke: var(--text); stroke-width: 2.6; }
+
+/* 剖视本体 */
+.bk-box { fill: var(--panel-2); stroke: var(--line); stroke-width: 2; }
+.bk-chute { fill: none; stroke: var(--line-strong); stroke-width: 1.6; stroke-dasharray: 6 4; }
+.bk-plate { stroke: var(--line-strong); stroke-width: 2.4; }
+.bk-contact { fill: var(--text-dim); }
+.bk-contact.is-mov { fill: var(--accent); }
+.bk-rod { stroke: var(--line-strong); stroke-width: 3; }
+
+/* 动触头：分合闸时滑过去。终值由 JS 写在 style 的 transform 上，
+   这里只负责"状态刚变化"那一次的入场动画。 */
+@keyframes bk-close {
+  from { transform: translateX(0); }
+  to { transform: translateX(-34px); }
+}
+@keyframes bk-open {
+  from { transform: translateX(-34px); }
+  to { transform: translateX(0); }
+}
+.bk-anim-close { animation: bk-close 0.26s cubic-bezier(0.3, 0.9, 0.4, 1); }
+.bk-anim-open { animation: bk-open 0.26s cubic-bezier(0.3, 0.9, 0.4, 1); }
+
+/* 电弧：触头分离瞬间出现，闪几下后由 JS 重绘移除（约 0.7 s） */
+.bkarc {
+  fill: none;
+  stroke: #ffb703;
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgba(255, 183, 3, 0.85));
+  animation: bk-flicker 0.11s steps(2, end) infinite alternate;
+}
+@keyframes bk-flicker {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+/* 操动机构 */
+.bk-mech { fill: var(--panel); stroke: var(--line-strong); stroke-width: 1.8; }
+.bk-coil { fill: var(--panel-3); stroke: var(--line-strong); stroke-width: 1.6; }
+.bk-spring { fill: none; stroke: var(--muted); stroke-width: 2.2; }
+.bk-spring.is-charged { stroke: var(--warn); }
+
+/* 左栏操作按钮 */
+.bkops__btn {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s, background 0.16s;
+}
+.bkops__btn:hover { border-color: var(--accent); background: var(--panel-2); }
+.bkops__btn b { display: block; font-size: 13px; color: var(--text); }
+.bkops__btn span { display: block; margin-top: 3px; font-size: 11px; line-height: 1.5; color: var(--muted); }
+
+/* 右栏状态灯 */
+.bkled {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--panel-3);
+  vertical-align: middle;
+}
+.bkled.is-on.is-red { background: #e0453a; border-color: #e0453a; box-shadow: 0 0 6px rgba(224, 69, 58, 0.6); }
+.bkled.is-on.is-green { background: #0e8c5a; border-color: #0e8c5a; box-shadow: 0 0 6px rgba(14, 140, 90, 0.5); }
+.bkled.is-on.is-amber { background: #d98f00; border-color: #d98f00; box-shadow: 0 0 6px rgba(217, 143, 0, 0.5); }
+
+.bkstat {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+.bkstat__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.bkstat__row span { color: var(--text-dim); }
+.bkstat__row b { color: var(--text); }
+
+/* 原理讲解 */
+.bknote {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+.bknote h4 { margin: 0 0 7px; font-size: 12px; letter-spacing: 1.2px; color: var(--muted); }
+.bknote p { margin: 0; font-size: 12.5px; line-height: 1.75; color: var(--text-dim); }
+.bknote + h4 { margin-top: 16px; }
+
 @media (max-width: 1240px) {
   .sim {
     grid-template-columns: 1fr;
@@ -2943,10 +3085,10 @@ button {
   font-size: 13px;
 }
 
-/* ============================== 招聘信息栏 ==============================
+/* ============================== 发布信息栏 ==============================
    顶部是分类筛选与两个按钮，下面是信息卡片。
-   投稿表单与审核台复用上面的弹层外观（.qr-modal 实际是通用弹层样式，名字是历史遗留）。 */
-/* 说明条：讲清"为什么不显示发布者联系方式"，顺带把工作室的 QQ / 邮箱放在最显眼处 */
+   发布表单与管理台复用上面的弹层外观（.qr-modal 实际是通用弹层样式，名字是历史遗留）。 */
+/* 说明条：讲清"信息由网友发布、未经核实"，顺带把工作室的 QQ / 邮箱放在最显眼处 */
 .jobs__notice {
   margin-bottom: 16px;
   padding: 11px 14px;
@@ -3417,7 +3559,7 @@ button {
   background: #dc2626;
   border-color: #dc2626;
 }
-/* 页脚「供求信息 / 赞助支持」入口：淡色链接样式，点击切到对应视图 */
+/* 页脚「发布信息 / 赞助支持」入口：淡色链接样式，点击切到对应视图 */
 .footer__link {
   font-family: inherit;
   font-size: 12px;
@@ -3430,6 +3572,7 @@ button {
   cursor: pointer;
   transition: all 0.16s;
   white-space: nowrap;
+  text-decoration: none;
 }
 .footer__link:hover {
   color: var(--text);

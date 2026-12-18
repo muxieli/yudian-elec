@@ -188,7 +188,7 @@ async function staticApi(path) {
 }
 
 /**
- * 招聘栏这类接口由 Cloudflare Pages Function 提供，和静态托管挂在同一个域名下，
+ * 发布信息栏这类接口由 Cloudflare Pages Function 提供，和静态托管挂在同一个域名下，
  * 所以即使跑在"静态模式"里也必须走网络 —— 不能落进浏览器本地的数据层。
  */
 const isEdgeApi = (path) => path.startsWith('/api/jobs');
@@ -284,13 +284,25 @@ function closeMenus() {
   $$('.tabmenu').forEach((m) => m.classList.remove('is-open'));
 }
 
-/* 电气实验室：切换实验项目（倒闸操作已上线，其余为规划中占位） */
+/**
+ * 电气实验室：切换实验项目。
+ *
+ * 已上线的实验各有自己的容器，登记表就是下面这张表 —— 新实验做完在这里加一行，
+ * 其余没上线的自动落到占位页，不用再改判断逻辑。
+ */
+const EXP_VIEWS = {
+  ops: '#lab-body',
+  breaker: '#lab-breaker',
+};
+
 function activateExperiment(exp) {
-  const isOps = exp === 'ops';
-  const body = $('#lab-body');
   const ph = $('#lab-placeholder');
-  if (body) body.classList.toggle('is-hidden', !isOps);
-  if (ph) ph.classList.toggle('is-hidden', isOps);
+  const live = EXP_VIEWS[exp] || '';
+  Object.keys(EXP_VIEWS).forEach((key) => {
+    const el = $(EXP_VIEWS[key]);
+    if (el) el.classList.toggle('is-hidden', key !== exp);
+  });
+  if (ph) ph.classList.toggle('is-hidden', !!live);
   $$('#lab-tabs .dtool').forEach((b) => b.classList.toggle('is-active', b.dataset.exp === exp));
 }
 
@@ -324,6 +336,40 @@ function setupSecondaryNav() {
     el.addEventListener('click', () => {
       if (el.dataset.view) activateView(el.dataset.view);
     });
+  });
+}
+
+/**
+ * 顶栏站名：点一下回到首页（元件图鉴）。
+ *
+ * 绝大多数站点都是点 logo / 站名回首页，这里把这个预期补上。
+ * 除了切视图，还要顺手复位搜索词 —— 搜索框在顶栏、全局可见，输入关键字时
+ * 会自动切到元件库并过滤列表；点站名时不清掉，回到首页看到的仍是被过滤过的
+ * 列表，"回首页"就不成立。
+ *
+ * 键盘可达：容器带 role="button" 与 tabindex="0"，这里处理 Enter / 空格。
+ */
+function setupBrandHome() {
+  const brand = $('.brand');
+  if (!brand) return;
+
+  const goHome = () => {
+    activateView('lab');
+    const input = $('#search');
+    if (input && input.value) {
+      input.value = '';
+      state.keyword = '';
+      renderList();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  brand.addEventListener('click', goHome);
+  brand.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      goHome();
+    }
   });
 }
 
@@ -2110,14 +2156,14 @@ function setupHashRoute() {
 }
 
 /* ========================================================================== */
-/*  招聘信息栏                                                                */
+/*  发布信息栏                                                                */
 /*                                                                            */
 /*  和元件库那种"数据躺在 JSON 里"不同：这里是别人投的稿，必须走后端接口 ——     */
 /*  线上是 Cloudflare Pages Function + D1，本地是 server.py + sqlite，两边同构。 */
 /*  三条约定（前后端一致）：                                                    */
-/*    1. 投稿一律 pending，人工核实过才展示；                                   */
-/*    2. 公开列表只拿"已通过且未过期"的，到期自动不再出现；                      */
-/*    3. 投稿人手机号只在管理端出现，任何公开接口都不返回。                      */
+/*    1. 任何人都可匿名发布，提交即 approved 立即展示（先发后删）；              */
+/*    2. 公开列表只拿"已展示且未过期"的，被下架或删除的立即消失；                */
+/*    3. 联系方式选填，填了就对外显示，留空即完全匿名。                          */
 /* ========================================================================== */
 
 const JOB_KEY_STORE = 'elec-job-key';
@@ -2126,15 +2172,15 @@ const jobState = {
   category: 'all',
   items: [],
   categories: [],
-  status: 'pending',
+  status: 'approved',
   adminItems: [],
 };
 
 /**
  * 站点对外的联系方式（QQ / 邮箱），来自 data/components.json 的 meta.contact。
  *
- * 供求信息栏刻意不公开发布者的联系方式：访客一律先联系工作室，由我们核实身份后
- * 再转达 —— 既保护发布者不被骚扰，也避免有人对着一条未核实的信息直接打款。
+ * 发布信息栏不强制留联系方式：发布者愿意公开就显示在自己的卡片上；留空时对外
+ * 只有一个联络入口，就是工作室 —— 既不让匿名发布者被骚扰，也留个兜底渠道。
  */
 function publicContact() {
   return ((state.meta && state.meta.meta) || {}).contact || {};
@@ -2158,7 +2204,7 @@ function jobCardHtml(j) {
         ${j.salary ? `<span class="job__salary">${esc(j.salary)}</span>` : ''}
       </div>
       <div class="job__meta">
-        <span>${esc(j.company || '匿名单位')}</span>
+        <span>${esc(j.company || '匿名')}</span>
         ${j.city ? `<span>${esc(j.city)}</span>` : ''}
         ${j.category ? `<span>${esc(j.category)}</span>` : ''}
         ${j.headcount ? `<span>${esc(j.headcount)}</span>` : ''}
@@ -2173,10 +2219,13 @@ function jobCardHtml(j) {
         }
         <span class="spacer"></span>
         ${
-          contact.qq
-            ? `<button class="job__contact" type="button" data-copy="${esc(contact.qq)}"
-                       title="点击复制 QQ 号">联系工作室 QQ ${esc(contact.qq)}</button>`
-            : '<span>请联系工作室获取详情</span>'
+          j.contact
+            ? `<button class="job__contact" type="button" data-copy="${esc(j.contact)}"
+                       title="点击复制联系方式">联系发布者：${esc(j.contact)}</button>`
+            : contact.qq
+              ? `<button class="job__contact" type="button" data-copy="${esc(contact.qq)}"
+                         title="点击复制 QQ 号">匿名发布 · 联系工作室 QQ ${esc(contact.qq)}</button>`
+              : '<span>匿名发布 · 请联系工作室获取详情</span>'
         }
       </div>
     </article>`;
@@ -2189,9 +2238,8 @@ function renderJobs() {
   const items = cat === 'all' ? jobState.items : jobState.items.filter((j) => j.category === cat);
   if (!items.length) {
     box.innerHTML = `<div class="jobs__empty">
-      暂时没有${cat === 'all' ? '' : esc(cat) + '类'}供求信息<br>
-      有要招的人、要卖的设备、要找的合作？点右上角「发布供求信息」，
-      工作室核实后就会挂上来。</div>`;
+      暂时没有${cat === 'all' ? '' : esc(cat) + '类'}信息<br>
+      有要招的人、要卖的设备、要找的合作？点右上角「发布信息」，发完立即显示。</div>`;
     return;
   }
   box.innerHTML = items.map(jobCardHtml).join('');
@@ -2230,7 +2278,7 @@ async function loadJobs() {
       jobState.categories = data.categories;
     }
     const note = $('#jobs-note');
-    if (note) note.textContent = jobState.items.length ? `当前在招 ${jobState.items.length} 条。` : '';
+    if (note) note.textContent = jobState.items.length ? `共 ${jobState.items.length} 条。` : '';
   } catch (err) {
     jobState.items = [];
   }
@@ -2262,9 +2310,10 @@ async function submitJob(event) {
   jobMsg('正在提交…', 'ok');
   try {
     await apiSend('/api/jobs', 'POST', payload);
-    jobMsg('发布成功，等待审核', 'ok');
+    jobMsg('发布成功，已显示在列表中', 'ok');
     form.reset();
-    // 待审内容对外不可见，所以这里不刷新列表 —— 审核通过后它自然会出现在上面
+    // 先发后删：提交即公开，立刻刷新列表，发布者能马上看到自己那条
+    await loadJobs();
   } catch (err) {
     jobMsg(err.message || '提交失败，请稍后再试', 'err');
   } finally {
@@ -2281,7 +2330,7 @@ function jobAdminMsg(text, kind) {
   box.className = `jobform__msg${text ? ` is-${kind || 'ok'}` : ' is-hidden'}`;
 }
 
-const JOB_STATUS_LABEL = { pending: '待审', approved: '已发布', rejected: '已拒绝' };
+const JOB_STATUS_LABEL = { pending: '已下架', approved: '已展示', rejected: '已拒绝' };
 
 function jobAdminItemHtml(j) {
   const label = JOB_STATUS_LABEL[j.status] || j.status;
@@ -2297,22 +2346,22 @@ function jobAdminItemHtml(j) {
         ${j.category ? `<span class="jobadmin__tag">${esc(j.category)}</span>` : ''}
       </div>
       <div class="jobadmin__meta">
-        单位：${esc(j.company || '（匿名）')}　投稿：${esc(
+        单位：${esc(j.company || '（匿名）')}　发布：${esc(
           (j.created_at || '').slice(0, 16).replace('T', ' ')
         )}
-        <br>核实手机：<em>${esc(j.secret_phone || '—')}</em>${
-          j.contact ? `　对外：${esc(j.contact)}` : ''
-        }
+        <br>联系方式：<em>${esc(j.contact || '（未留，完全匿名）')}</em>
         ${period ? `<br>${period}` : ''}
       </div>
       <div class="jobadmin__desc">${esc(j.description)}</div>
       <div class="jobadmin__ops">
+        ${
+          j.status === 'approved'
+            ? '<button class="tool" data-act="pending" type="button">下架</button>'
+            : '<button class="tool tool--primary" data-act="approve" type="button">恢复展示</button>'
+        }
         <label>展示</label>
         <input type="number" min="1" max="180" value="30" data-days>
         <label>天</label>
-        <button class="tool tool--primary" data-act="approve" type="button">通过并发布</button>
-        <button class="tool" data-act="reject" type="button">拒绝</button>
-        ${j.status === 'approved' ? '<button class="tool" data-act="pending" type="button">下架</button>' : ''}
         <span class="spacer"></span>
         <button class="tool tool--danger" data-act="delete" type="button">删除</button>
       </div>
@@ -2333,8 +2382,8 @@ function renderJobAdminTabs() {
   const box = $('#jobadmin-tabs');
   if (!box) return;
   const defs = [
-    { id: 'pending', name: '待审' },
-    { id: 'approved', name: '已发布' },
+    { id: 'approved', name: '已展示' },
+    { id: 'pending', name: '已下架' },
     { id: 'rejected', name: '已拒绝' },
   ];
   box.innerHTML = defs
@@ -2783,6 +2832,7 @@ async function boot() {
     setupTabs();
     setupTabMenus();
     setupSecondaryNav();
+    setupBrandHome();
     setupSearch();
     setupHashRoute();
     renderDiagramTabs();
@@ -2790,6 +2840,8 @@ async function boot() {
     await setupOps();
     // 倒闸仿真：逻辑全在 static/js/sim.js（普通 script，先于本 module 执行）
     if (typeof window.setupSimulation === 'function') window.setupSimulation();
+    // 断路器分合闸仿真：逻辑全在 static/js/breaker.js（同上，普通 script）
+    if (typeof window.setupBreakerSim === 'function') window.setupBreakerSim();
     setupOpsModes();
     state.selection = await api('/api/selection');
     state.sponsors = await api('/api/sponsors');

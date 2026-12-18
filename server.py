@@ -367,14 +367,14 @@ def api_selection():
 
 
 # --------------------------------------------------------------------------- #
-# 招聘信息栏（本地版）
+# 发布信息栏（本地版）
 #
 # 线上由 Cloudflare Pages Functions + D1 提供，本地没有那个运行时，这里用 Python
-# 自带的 sqlite3 复刻同一套接口与同一张表，让本地也能投稿、审核、看效果。
+# 自带的 sqlite3 复刻同一套接口与同一张表，让本地也能发布、管理、看效果。
 # 数据落在 data/jobs.db，不进部署包。
 #
-# 与线上一致的三条约定：新投稿一律 pending；公开列表只给"已通过且未过期"的；
-# secret_phone（核实手机号）任何公开接口都不返回。
+# 与线上一致的三条约定：任何人都可匿名发布，提交即 approved 立即展示（先发后删）；
+# 公开列表只给"已展示且未过期"的；联系方式选填，填了就对外显示。
 # --------------------------------------------------------------------------- #
 JOBS_DB_PATH = os.path.join(DATA_DIR, "jobs.db")
 JOBS_ADMIN_KEY = os.environ.get("ELEC_ADMIN_KEY", "local-admin")
@@ -410,25 +410,16 @@ def jobs_clean(value: Any, limit: int = 500) -> str:
     return str(value if value is not None else "").strip()[:limit]
 
 
-def is_mobile(phone: str) -> bool:
-    return (
-        len(phone) == 11
-        and phone.isdigit()
-        and phone[0] == "1"
-        and phone[1] in "3456789"
-    )
-
-
 @app.route("/api/jobs", methods=["GET", "POST"])
 def api_jobs():
-    """公开接口：GET 取列表（仅展示期内的）/ POST 投稿"""
+    """公开接口：GET 取列表（仅展示期内的）/ POST 发布"""
     if request.method == "GET":
         conn = jobs_conn()
         try:
-            # 不给 contact：访客一律经工作室对接（与线上版保持一致）
+            # contact 是发布者选填的联系方式：填了就对外显示，留空即完全匿名
             rows = conn.execute(
                 """SELECT id, title, company, city, category, salary, headcount, description,
-                          publish_at, expire_at, created_at
+                          contact, publish_at, expire_at, created_at
                      FROM jobs
                     WHERE status = 'approved' AND (expire_at IS NULL OR expire_at > ?)
                     ORDER BY created_at DESC LIMIT 100""",
@@ -451,17 +442,14 @@ def api_jobs():
 
     title = jobs_clean(body.get("title"), 60)
     description = jobs_clean(body.get("description"), 2000)
-    secret_phone = jobs_clean(body.get("secretPhone"), 20)
     category = jobs_clean(body.get("category"), 10)
     if category not in JOBS_CATEGORIES:
         category = "其他"
 
     if len(title) < 2:
-        return jsonify({"error": "invalid", "message": "职位名称太短"}), 400
+        return jsonify({"error": "invalid", "message": "标题太短"}), 400
     if len(description) < 10:
-        return jsonify({"error": "invalid", "message": "岗位要求请写详细一点（至少 10 个字）"}), 400
-    if not is_mobile(secret_phone):
-        return jsonify({"error": "invalid", "message": "请填一个 11 位的手机号（仅工作室可见）"}), 400
+        return jsonify({"error": "invalid", "message": "详细说明请写详细一点（至少 10 个字）"}), 400
 
     ip = request.headers.get("X-Forwarded-For", request.remote_addr or "")
     hour_ago = (
@@ -479,10 +467,12 @@ def api_jobs():
         if hit and hit["n"] >= JOBS_RATE_LIMIT:
             return jsonify({"error": "rate_limited", "message": "提交太频繁，请过一小时再试"}), 429
 
+        # 先发后删：直接写成 approved 并记发布时间；expire_at 留空（长期有效），
+        # 直到被管理员下架或删除。联系方式选填，留空即完全匿名。
         cur = conn.execute(
             """INSERT INTO jobs (title, company, city, category, salary, headcount, description,
-                                 contact, secret_phone, status, created_at, ip)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)""",
+                                 contact, status, publish_at, created_at, ip)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?, ?)""",
             (
                 title,
                 jobs_clean(body.get("company"), 60),
@@ -492,7 +482,7 @@ def api_jobs():
                 jobs_clean(body.get("headcount"), 20),
                 description,
                 jobs_clean(body.get("contact"), 80),
-                secret_phone,
+                now,
                 now,
                 ip,
             ),
@@ -505,7 +495,7 @@ def api_jobs():
 
 @app.route("/api/jobs-admin", methods=["GET", "POST"])
 def api_jobs_admin():
-    """招聘管理端：所有操作都要带 x-admin-key 头"""
+    """发布信息管理端：所有操作都要带 x-admin-key 头"""
     if not JOBS_ADMIN_KEY or request.headers.get("x-admin-key", "") != JOBS_ADMIN_KEY:
         return jsonify({"error": "unauthorized", "message": "管理密钥不正确"}), 401
 
@@ -620,4 +610,7 @@ if __name__ == "__main__":
     if debug:
         print("  [调试模式] 已开启，仅限本机开发，不要对外开放")
     print("=" * 62)
-    app.run(host="0.0.0.0", port=5000, debug=debug, use_reloader=False)
+    # 端口优先取环境变量 PORT（云部署沙箱通过它注入唯一公网端口），
+    # 取不到时退回本地默认的 5000，本机双击启动行为不变。
+    port = int(os.environ.get("PORT") or 5000)
+    app.run(host="0.0.0.0", port=port, debug=debug, use_reloader=False)

@@ -1,11 +1,14 @@
-/* 招聘信息栏 —— 管理端（Cloudflare Pages Function + D1）
+/* 发布信息栏 —— 管理端（Cloudflare Pages Function + D1）
  *
  * 所有操作都要带管理密钥（请求头 x-admin-key），密钥存在 Pages 项目的环境变量
  * ADMIN_KEY 里，不写进代码。没配密钥时一律拒绝 —— 宁可你自己也进不去，
- * 也不能让任何人改到别人投的招聘信息。
+ * 也不能让任何人改到别人发的信息。
  *
- *   GET  /api/jobs-admin            列出全部（可 ?status=pending）
- *   POST /api/jobs-admin            动作：approve / reject / pending / period / delete
+ * 先发后删：信息提交时就是 approved 直接展示，管理端的日常动作因此只剩两件事 ——
+ * 删除违规内容（delete）、把有问题的先下架（pending），需要时再恢复展示。
+ *
+ *   GET  /api/jobs-admin            列出全部（可 ?status=approved）
+ *   POST /api/jobs-admin            动作：delete / pending / approve / reject / period
  */
 
 const DAY_MS = 24 * 3600 * 1000;

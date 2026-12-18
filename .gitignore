@@ -25,6 +25,10 @@ node_modules/
 .playwright-cli/
 .wrangler/
 
+# ---- AI 工作区 / 平台本地元数据（不进公开仓库）----
+.workbuddy/
+.wbapp_*.genie
+
 # ---- IDE / 编辑器 ----
 .codebuddy/
 .idea/

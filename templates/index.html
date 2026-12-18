@@ -72,7 +72,11 @@
 </div>
 
 <header class="topbar">
-  <div class="brand">
+  <!-- 点站名回首页：绝大多数站点都是点 logo / 站名回首页，这里补齐这个预期
+       （点击与键盘处理见 app.js 的 setupBrandHome）。
+       用 div + role="button" 而不是 <button>：button 的内容模型不允许放 <h1>，
+       那样写 HTML 不合法；键盘可达性由 tabindex 与 Enter / 空格补齐。 -->
+  <div class="brand" role="button" tabindex="0" title="回到首页" aria-label="回到首页">
     <span class="brand__logo">
       <!-- 图标内联成 data URI，而不是外链 /static/icons/brand-logo.png。
            理由：这个文件很小（约 3 KB），内联后随页面一起到达，渲染即有；而外链
@@ -94,7 +98,7 @@
     <button class="tab is-active" data-view="lab">元件图鉴</button>
 
     <!-- 认识系统图：二级菜单分「一次 / 二次」，落到同一个 diagram 视图再切换分组 -->
-    <div class="tabmenu" data-menu>
+    <div class="tabmenu is-hidden" data-menu>
       <button class="tab" type="button" data-view="diagram">认识系统图</button>
       <div class="tabmenu__drop">
         <button class="tabmenu__item" type="button" data-view="diagram" data-diagram-group="primary">一次系统图</button>
@@ -103,7 +107,7 @@
     </div>
 
     <!-- 电气实验室：以后所有仿真实验都往这里加，倒闸操作是第一个已上线的实验 -->
-    <div class="tabmenu" data-menu>
+    <div class="tabmenu is-hidden" data-menu>
       <button class="tab" type="button" data-view="ops">电气实验室</button>
       <div class="tabmenu__drop">
         <button class="tabmenu__item is-active" type="button" data-view="ops" data-exp="ops">倒闸操作实训</button>
@@ -117,10 +121,10 @@
       </div>
     </div>
 
-    <button class="tab" data-view="quiz">知识自测</button>
+    <button class="tab is-hidden" data-view="quiz">知识自测</button>
 
     <!-- 工程工具：选型计算已上线，电容 / 铜排等后续补齐 -->
-    <div class="tabmenu" data-menu>
+    <div class="tabmenu is-hidden" data-menu>
       <button class="tab" type="button" data-view="select">工程工具</button>
       <div class="tabmenu__drop">
         <button class="tabmenu__item is-active" type="button" data-view="select" data-tool="select">选型计算</button>
@@ -129,7 +133,7 @@
       </div>
     </div>
 
-    <button class="tab" data-view="jobs">供求信息</button>
+    <button class="tab" data-view="jobs">发布信息</button>
     <button class="tab" data-view="sponsor">赞助支持</button>
   </nav>
 
@@ -301,6 +305,32 @@
     </div>
     </div><!-- /#lab-body -->
 
+    <!-- 已上线实验：断路器分合闸仿真。
+         左栏是操作按钮，中间是主回路单线图 + 断路器本体剖视，右边是状态与原理讲解。
+         逻辑全在 static/js/breaker.js 里，这里只给容器。 -->
+    <div id="lab-breaker" class="is-hidden">
+      <div class="sim">
+        <aside class="sim__tasks" id="bk-ops"></aside>
+
+        <section class="sim__stage">
+          <header class="sim__bar">
+            <div class="sim__head">
+              <h3>断路器分合闸仿真</h3>
+              <p>看断路器怎么合、怎么分、故障时怎么被保护跳开。违规操作会被挡下来，并讲清为什么不能做。</p>
+            </div>
+          </header>
+          <div class="sim__diagram" id="bk-diagram"></div>
+          <div class="sim__stats" id="bk-stats"></div>
+        </section>
+
+        <aside class="sim__side">
+          <div id="bk-state"></div>
+          <h4>操作日志</h4>
+          <div class="simlog" id="bk-log"></div>
+        </aside>
+      </div>
+    </div>
+
     <!-- 规划中的实验占位 -->
     <div class="lab-placeholder is-hidden" id="lab-placeholder">
       <div class="empty">
@@ -447,10 +477,11 @@
   </div>
 </main>
 
-<!-- ============================== 供求信息栏 ============================== -->
-<!-- 招聘、求职、供应、求购、合作、二手都发在这里 —— 对成套厂、预算员、供应商来说，
-     本质是同一件事：找个能对接的人。投稿一律先落成待审，由工作室核实后发布；
-     投稿人必须留一个只给管理端看的手机号。
+<!-- ============================== 发布信息栏 ============================== -->
+<!-- 招聘、求职、供应、求购、合作、二手都可以发在这里 —— 对成套厂、预算员、供应商来说，
+     本质是同一件事：找个能对接的人。
+     规则：任何人都可以匿名发布（联系方式选填，留空即完全匿名），提交后立即显示，
+     管理员看到违规内容再删除（先发后删）。所以开放的只是发帖，把关放在事后。
      数据在 Cloudflare D1（线上）或本地 data/jobs.db（本地版），两边接口完全一致。
      两个弹层复用二维码那套 .qr-modal 外观 —— 它本质是通用弹层样式，名字是历史遗留。 -->
 <main class="view" id="view-jobs">
@@ -458,28 +489,30 @@
     <header class="page__head">
       <h2>电气行业供求信息</h2>
       <p>
-        招人、找活、卖设备、买材料、找合作，都可以发在这里。信息由投稿人提供、
-        经工作室核实后发布，仅作行业交流之用。联系时请自行核实对方身份，
+        招人、找活、卖设备、买材料、找合作，都可以发在这里。<b>任何人都可以匿名发布</b>，
+        提交后<b>立即显示</b>，管理员发现违规内容会删除。信息由发布者自行提供、站方未核实，
+        联系时请自行辨别真伪，
         <b>凡涉及预付定金、押金、培训费的一律谨慎对待</b>。
         <span class="muted" id="jobs-note"></span>
       </p>
     </header>
 
     <div class="jobs__notice">
-      为保护双方，站上<b>不显示发布者的联系方式</b>。看到合适的信息，先联系工作室
+      本站信息由网友自行发布，<b>未经站方核实</b>，联系与交易前请自行核对对方身份。看到违规内容，
+      可联系工作室
       <button class="jobs__notice-cta" type="button" id="jobs-qq" data-copy=""
               title="点击复制 QQ 号">QQ —</button>
       或邮箱
       <button class="jobs__notice-cta" type="button" id="jobs-email" data-copy=""
               title="点击复制邮箱">—</button>
-      ，我们核实后帮你对接。
+      ，我们核实后删除。
     </div>
 
     <div class="jobs__bar">
       <div class="jobs__filters" id="jobs-filters"></div>
       <div class="jobs__actions">
-        <button class="tool" id="jobs-admin-btn" type="button" title="工作室审核入口">管理</button>
-        <button class="tool tool--primary" id="jobs-post-btn" type="button">发布供求信息</button>
+        <button class="tool" id="jobs-admin-btn" type="button" title="管理员入口">管理</button>
+        <button class="tool tool--primary" id="jobs-post-btn" type="button">发布信息</button>
       </div>
     </div>
 
@@ -487,11 +520,11 @@
   </div>
 </main>
 
-<!-- 投稿表单 -->
+<!-- 发布表单 -->
 <div class="qr-modal is-hidden" id="job-modal">
   <div class="qr-modal__box jobmodal__box" role="dialog" aria-modal="true">
     <button class="qr-modal__close" id="job-close" type="button" title="关闭">×</button>
-    <h3 class="qr-modal__title">发布供求信息</h3>
+    <h3 class="qr-modal__title">发布信息</h3>
     <form class="jobform" id="job-form" autocomplete="off">
       <label class="jobform__row">
         <span>信息标题 <b>*</b></span>
@@ -520,7 +553,7 @@
           <input type="text" name="headcount" maxlength="20" placeholder="如：2 人 / 5 台">
         </label>
         <label class="jobform__row">
-          <span>对外联系方式</span>
+          <span>联系方式 <i>选填，留空即完全匿名</i></span>
           <input type="text" name="contact" maxlength="80" placeholder="电话 / 微信 / 邮箱，可留空">
         </label>
       </div>
@@ -529,17 +562,13 @@
         <textarea name="description" rows="6" maxlength="2000"
                   placeholder="招人写岗位与要求；供应 / 求购写型号规格、数量、成色；合作写诉求（至少 10 个字）"></textarea>
       </label>
-      <label class="jobform__row">
-        <span>你的手机号 <b>*</b> <i>仅工作室核实用，不会公开</i></span>
-        <input type="tel" name="secretPhone" maxlength="11" placeholder="11 位手机号" required>
-      </label>
       <!-- 蜜罐：对人隐藏，机器人会老实填，填了直接丢弃 -->
       <input class="jobform__honeypot" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="jobform__msg is-hidden" id="job-msg"></div>
       <div class="jobform__actions">
-        <button class="tool tool--primary" type="submit" id="job-submit">提交（待审核）</button>
+        <button class="tool tool--primary" type="submit" id="job-submit">发布</button>
       </div>
-      <p class="jobform__tip">提交后由工作室人工核实，通过后按约定的展示期挂出。</p>
+      <p class="jobform__tip">提交后立即显示在列表里；信息未经站方核实，请自行辨别真伪。</p>
     </form>
   </div>
 </div>
@@ -548,10 +577,10 @@
 <div class="qr-modal is-hidden" id="jobadmin-modal">
   <div class="qr-modal__box jobadmin__box" role="dialog" aria-modal="true">
     <button class="qr-modal__close" id="jobadmin-close" type="button" title="关闭">×</button>
-    <h3 class="qr-modal__title">供求信息审核</h3>
+    <h3 class="qr-modal__title">发布信息管理</h3>
 
     <div class="jobadmin__login" id="jobadmin-login">
-      <p class="jobadmin__tip">输入管理密钥后可以查看全部投稿（含待审）。</p>
+      <p class="jobadmin__tip">输入管理密钥后可以查看全部信息，删除违规内容。</p>
       <input type="password" id="jobadmin-key" placeholder="管理密钥" autocomplete="off">
       <div class="jobadmin__loginrow">
         <button class="tool tool--primary" id="jobadmin-enter" type="button">进入</button>
@@ -576,6 +605,8 @@
          与「赞助支持」页里的赞赏区块同一份数据，改一处两边同步。
          没配收款码时由 app.js 保持 is-hidden。 -->
     <button class="footer__donate is-hidden" type="button" id="footer-donate">赞赏支持</button>
+    <a class="footer__link" href="https://banlingai.pages.dev/" target="_blank"
+       rel="noopener noreferrer" title="友情链接">友情链接</a>
     <span class="footer__contact">
       <span class="footer__label">联系</span>
       <b id="footer-name"></b>
@@ -592,6 +623,8 @@
 <!-- 倒闸操作仿真。用普通 script 而非 module：普通 script 会立即执行，
      保证 app.js（module，执行时机更晚）启动时 window.setupSimulation 已经就位。 -->
 <script src="/static/js/sim.js"></script>
+<!-- 断路器分合闸仿真。同样是普通 script：app.js 启动时 window.setupBreakerSim 必须已就位。 -->
+<script src="/static/js/breaker.js"></script>
 <!-- 二维码弹层：元件页与工作室简介里点"二维码"时出现。
      纯静态站没有后端路由，所以二维码指向 /#<元件id>，扫开直接落到对应元件。 -->
 <div class="qr-modal is-hidden" id="qr-modal">

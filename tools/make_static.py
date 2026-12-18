@@ -85,6 +85,14 @@ HEADERS = """\
 # 绑定自己的域名后，把这里改成 https://你的域名，再重新导出即可。
 SITE_URL = 'https://yudian-elec.pages.dev'
 
+# 本地预览端口。不用 8080：本机常有别的开发服务（如 Next.js / Tomcat）占着它，
+# 预览命令一跑就报 "address already in use"。8090 与 .vscode/launch.json 保持一致。
+PREVIEW_PORT = 8090
+
+# 站点根目录的额外文件：搜索引擎 / 平台的所有权校验文件。文件名与内容由平台给定，
+# 必须原样放在站点根（/xxx.txt），重新导出时不能被清掉，所以在这里显式列出。
+ROOT_EXTRA_FILES = ('7fec956ddd05c144017a801efd9103bc.txt',)
+
 # 爬虫规则：放行全部页面；/api/ 只是访问量计数接口，没有可索引内容
 ROBOTS = """\
 User-agent: *
@@ -180,6 +188,13 @@ def main():
     with open(os.path.join(out, 'sitemap.xml'), 'w', encoding='utf-8', newline='\n') as fp:
         fp.write(SITEMAP % (SITE_URL, lastmod))
 
+    # 站点根校验文件：文件名与内容都由平台规定，原样复制，不做任何改写
+    for fn in ROOT_EXTRA_FILES:
+        src = os.path.join(ROOT, fn)
+        if os.path.isfile(src):
+            shutil.copy2(src, os.path.join(out, fn))
+            log('  %-24s 站点根校验文件' % fn)
+
     # 数据文件：app.js 的静态层直接读 data/ 下的这几个
     data_out = os.path.join(out, 'data')
     os.makedirs(data_out)
@@ -269,9 +284,9 @@ def main():
         log('压缩包: %s  %s' % (zip_path, human(os.path.getsize(zip_path))))
 
     log('')
-    log('本地预览：')
-    log('  python -m http.server 8080 --directory "%s"' % os.path.relpath(out, ROOT))
-    log(' 浏览器打开 http://127.0.0.1:8080')
+    log('本地预览（%d 端口；8080 可能被本机其他服务占用）：' % PREVIEW_PORT)
+    log('  python -m http.server %d --directory "%s"' % (PREVIEW_PORT, os.path.relpath(out, ROOT)))
+    log(' 浏览器打开 http://127.0.0.1:%d' % PREVIEW_PORT)
 
 
 if __name__ == '__main__':
