@@ -1,0 +1,14 @@
+# Cloudflare Pages 的响应头配置（其他平台会忽略本文件）
+#
+# 图片缓存只给 1 小时：实物图的文件名是固定的（<元件id>.jpg），换图时路径不变，
+# 缓存给太长的话，改完图重新发布，学员那边看到的还是旧图。
+# 页面与数据同理，短缓存 + 重新发布即可生效。
+
+/static/images/*
+  Cache-Control: public, max-age=3600
+
+/index.html
+  Cache-Control: public, max-age=300
+
+/data/*
+  Cache-Control: public, max-age=300
