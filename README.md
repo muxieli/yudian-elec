@@ -4,10 +4,13 @@
 面向电气工程、供配电技术、电工基础等课程的"一次设备 / 二次设备"认知与倒闸操作实训。
 
 > **在线访问（直接打开网页，无需装环境）：**
-> https://elec-components-3d.app.workbuddy.host/?sharecode=GFKPGK2OF6
+> https://muxieli.github.io/yudian-elec/
 >
-> 上面这个链接是可交互的线上版本；本仓库（https://gitee.com/muxieli1985/yuduanjiaoxue ）
-> 存放的是同一份源码，Gitee 本身只托管代码，不会把 Flask 项目跑成网页。
+> 这是用本仓库源码导出的纯静态版（`tools/make_static.py`），托管在 GitHub Pages；
+> 数据与页面都在浏览器本地跑，只能查看，增删改元件仍需本地运行 `python server.py`。
+>
+> 说明：Gitee 官方已下线 Gitee Pages，Gitee 仓库本身只能看代码、无法直接跑成网页，
+> 所以网页挂在同一份源码的 GitHub Pages 上。
 
 > **联系：牟工　QQ 444030973　邮箱 444030973@qq.com**
 
