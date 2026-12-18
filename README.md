@@ -3,6 +3,12 @@
 用 **Python(Flask) 做服务端 + three.js 做三维模型** 构建的电气元件交互式教学平台，
 面向电气工程、供配电技术、电工基础等课程的"一次设备 / 二次设备"认知与倒闸操作实训。
 
+> **在线访问（直接打开网页，无需装环境）：**
+> https://elec-components-3d.app.workbuddy.host/?sharecode=GFKPGK2OF6
+>
+> 上面这个链接是可交互的线上版本；本仓库（https://gitee.com/muxieli1985/yuduanjiaoxue ）
+> 存放的是同一份源码，Gitee 本身只托管代码，不会把 Flask 项目跑成网页。
+
 > **联系：牟工　QQ 444030973　邮箱 444030973@qq.com**
 
 ## 功能模块
